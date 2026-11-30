@@ -216,6 +216,7 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 let inventorySchemaPromise;
+let productDiscountSchemaPromise;
 let siteConfigSchemaPromise;
 let adminSchemaPromise;
 
@@ -233,13 +234,28 @@ function ensureInventorySchema() {
   return inventorySchemaPromise;
 }
 
+function ensureProductDiscountSchema() {
+  if (!productDiscountSchemaPromise) {
+    productDiscountSchemaPromise = pool
+      .query(
+        "ALTER TABLE productos ADD COLUMN IF NOT EXISTS descuento INTEGER NOT NULL DEFAULT 0"
+      )
+      .catch((error) => {
+        productDiscountSchemaPromise = null;
+        throw error;
+      });
+  }
+  return productDiscountSchemaPromise;
+}
+
 function ensureSiteConfigSchema() {
   if (!siteConfigSchemaPromise) {
     siteConfigSchemaPromise = pool
       .query(
         `ALTER TABLE site_config
          ADD COLUMN IF NOT EXISTS referring_companies JSONB NOT NULL
-         DEFAULT '[{"nombre":"Habitat","logoUrl":"/uploads/1795613857012-logohabita.png"}]'::jsonb`
+         DEFAULT '[{"nombre":"Habitat","logoUrl":"/uploads/1795613857012-logohabita.png"}]'::jsonb,
+         ADD COLUMN IF NOT EXISTS announcements JSONB NOT NULL DEFAULT '[]'::jsonb`
       )
       .catch((error) => {
         siteConfigSchemaPromise = null;
@@ -252,6 +268,9 @@ function ensureSiteConfigSchema() {
 function mapConfigRow(row) {
   const rawCompanies = Array.isArray(row.referring_companies)
     ? row.referring_companies
+    : [];
+  const rawAnnouncements = Array.isArray(row.announcements)
+    ? row.announcements
     : [];
 
   return {
@@ -274,11 +293,26 @@ function mapConfigRow(row) {
         nombre: item.nombre,
         logoUrl: item.logoUrl,
       })),
+    anuncios: rawAnnouncements
+      .filter(
+        (item) =>
+          item &&
+          typeof item.texto === "string" &&
+          typeof item.activo === "boolean"
+      )
+      .map((item) => ({
+        texto: item.texto,
+        activo: item.activo,
+      })),
   };
 }
 
 async function getFullCatalog() {
-  await Promise.all([ensureInventorySchema(), ensureSiteConfigSchema()]);
+  await Promise.all([
+    ensureInventorySchema(),
+    ensureProductDiscountSchema(),
+    ensureSiteConfigSchema(),
+  ]);
   const [cfgRes, catRes, prodRes] = await Promise.all([
     pool.query("SELECT * FROM site_config WHERE id = 1"),
     pool.query("SELECT nombre FROM categorias ORDER BY orden ASC, id ASC"),
@@ -296,6 +330,7 @@ async function getFullCatalog() {
         whatsappUrl: "",
         videoHeroUrl: "/promo.mp4",
         posterHeroUrl: "",
+        anuncios: [],
         empresasReferidas: [
           {
             nombre: "Habitat",
@@ -311,6 +346,7 @@ async function getFullCatalog() {
     categoria: p.categoria,
     material: p.material,
     precio: p.precio,
+    descuento: p.descuento ?? 0,
     imagen: p.imagen,
     descripcion: p.descripcion,
     dimensiones: p.dimensiones,
@@ -651,14 +687,28 @@ app.put("/api/config", requireAuth, async (req, res) => {
     ) {
       return res.status(400).json({ error: "La lista de empresas es inválida" });
     }
+    const anuncios = merged.anuncios;
+    if (
+      !Array.isArray(anuncios) ||
+      anuncios.some(
+        (anuncio) =>
+          !anuncio ||
+          typeof anuncio.texto !== "string" ||
+          !anuncio.texto.trim() ||
+          anuncio.texto.trim().length > 180 ||
+          typeof anuncio.activo !== "boolean"
+      )
+    ) {
+      return res.status(400).json({ error: "La lista de anuncios es inválida" });
+    }
 
     const { rows } = await pool.query(
       `INSERT INTO site_config (
          id, nombre, instagram_user, instagram_url, instagram_dm_url,
          whatsapp_url, video_hero_url, poster_hero_url, logo_url,
-         referring_companies
+         referring_companies, announcements
        )
-       VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+       VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb)
        ON CONFLICT (id) DO UPDATE
        SET nombre = EXCLUDED.nombre,
            instagram_user = EXCLUDED.instagram_user,
@@ -668,7 +718,8 @@ app.put("/api/config", requireAuth, async (req, res) => {
            video_hero_url = EXCLUDED.video_hero_url,
            poster_hero_url = EXCLUDED.poster_hero_url,
            logo_url = COALESCE(EXCLUDED.logo_url, site_config.logo_url),
-           referring_companies = EXCLUDED.referring_companies
+           referring_companies = EXCLUDED.referring_companies,
+           announcements = EXCLUDED.announcements
        RETURNING *`,
       [
         merged.nombre,
@@ -683,6 +734,12 @@ app.put("/api/config", requireAuth, async (req, res) => {
           empresasReferidas.map((empresa) => ({
             nombre: empresa.nombre.trim(),
             logoUrl: empresa.logoUrl.trim(),
+          }))
+        ),
+        JSON.stringify(
+          anuncios.map((anuncio) => ({
+            texto: anuncio.texto.trim(),
+            activo: anuncio.activo,
           }))
         ),
       ]
@@ -734,18 +791,24 @@ app.delete("/api/categorias/:nombre", requireAuth, async (req, res) => {
 
 app.post("/api/productos", requireAuth, async (req, res) => {
   try {
-    await ensureInventorySchema();
+    const descuento = req.body.descuento ?? 0;
+    if (!Number.isInteger(descuento) || descuento < 0 || descuento > 100) {
+      return res.status(400).json({ error: "El descuento debe ser un porcentaje entero entre 0 y 100" });
+    }
+
+    await Promise.all([ensureInventorySchema(), ensureProductDiscountSchema()]);
     const colores = Array.isArray(req.body.colores) ? req.body.colores : [];
     const inventario = Object.fromEntries(colores.map((color) => [color, 0]));
     const { rows } = await pool.query(
-      `INSERT INTO productos (nombre, categoria, material, precio, imagen, descripcion, dimensiones, colores, inventario)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)
+      `INSERT INTO productos (nombre, categoria, material, precio, descuento, imagen, descripcion, dimensiones, colores, inventario)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb)
        RETURNING *`,
       [
         req.body.nombre || "",
         req.body.categoria || "Tech & Setup",
         req.body.material || "PLA",
         req.body.precio || "RD$ 0",
+        descuento,
         req.body.imagen || "",
         req.body.descripcion || "",
         req.body.dimensiones || "",
@@ -762,7 +825,12 @@ app.post("/api/productos", requireAuth, async (req, res) => {
 
 app.put("/api/productos/:id", requireAuth, async (req, res) => {
   try {
-    await ensureInventorySchema();
+    const descuento = req.body.descuento ?? 0;
+    if (!Number.isInteger(descuento) || descuento < 0 || descuento > 100) {
+      return res.status(400).json({ error: "El descuento debe ser un porcentaje entero entre 0 y 100" });
+    }
+
+    await Promise.all([ensureInventorySchema(), ensureProductDiscountSchema()]);
     const id = Number(req.params.id);
     const colores = Array.isArray(req.body.colores) ? req.body.colores : [];
     const currentRes = await pool.query(
@@ -789,18 +857,20 @@ app.put("/api/productos/:id", requireAuth, async (req, res) => {
            categoria = $2,
            material = $3,
            precio = $4,
-           imagen = $5,
-           descripcion = $6,
-           dimensiones = $7,
-           colores = $8::jsonb,
-           inventario = $9::jsonb
-       WHERE id = $10
+           descuento = $5,
+           imagen = $6,
+           descripcion = $7,
+           dimensiones = $8,
+           colores = $9::jsonb,
+           inventario = $10::jsonb
+       WHERE id = $11
        RETURNING *`,
       [
         req.body.nombre || "",
         req.body.categoria || "Tech & Setup",
         req.body.material || "PLA",
         req.body.precio || "RD$ 0",
+        descuento,
         req.body.imagen || "",
         req.body.descripcion || "",
         req.body.dimensiones || "",
