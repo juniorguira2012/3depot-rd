@@ -1,4 +1,5 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { formatPrice, getDiscountedPriceCents } from "../../utils/pricing";
 
 export default function AdminProducts({
   productos,
@@ -40,9 +41,25 @@ export default function AdminProducts({
                   </span>
                 </div>
                 <h3 className="font-bold text-white mt-1">{prod.nombre}</h3>
-                <p className="text-blue-400 font-extrabold mt-1">
-                  {prod.precio}
-                </p>
+                {Number(prod.descuento) > 0 ? (
+                  <div className="mt-1">
+                    <p className="text-xs text-zinc-500 line-through">
+                      {prod.precio}
+                    </p>
+                    <p className="text-blue-400 font-extrabold">
+                      {formatPrice(
+                        getDiscountedPriceCents(prod.precio, prod.descuento)
+                      )}{" "}
+                      <span className="text-xs text-emerald-400">
+                        -{prod.descuento}%
+                      </span>
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-blue-400 font-extrabold mt-1">
+                    {prod.precio}
+                  </p>
+                )}
               </div>
             </div>
 

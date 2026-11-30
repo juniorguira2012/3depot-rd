@@ -15,6 +15,7 @@ import {
 } from "../../services/catalogApi";
 import AdminCategories from "./AdminCategories";
 import AdminAccount from "./AdminAccount";
+import AdminAnnouncements from "./AdminAnnouncements";
 import AdminHeader from "./AdminHeader";
 import AdminInventory from "./AdminInventory";
 import AdminLogin from "./AdminLogin";
@@ -31,6 +32,7 @@ const EMPTY_PRODUCT = {
   categoria: "Tech & Setup",
   material: "",
   precio: "RD$ ",
+  descuento: 0,
   imagen: "",
   descripcion: "",
   dimensiones: "",
@@ -84,8 +86,11 @@ export default function AdminDashboard() {
     });
 
     getCurrentAdmin()
-      .then(({ user }) => {
-        if (active) setAdminUser(user);
+      .then((data) => {
+        if (!active) return;
+        const resolvedUser = data?.user ?? data;
+        setAdminUser(resolvedUser);
+        setAuthLoading(false);
       })
       .catch((error) => {
         if (!active) return;
@@ -184,6 +189,7 @@ export default function AdminDashboard() {
       categoria: formProd.categoria,
       material: formProd.material,
       precio: formProd.precio,
+      descuento: Number(formProd.descuento || 0),
       imagen: formProd.imagen,
       descripcion: formProd.descripcion,
       dimensiones: formProd.dimensiones,
@@ -236,6 +242,12 @@ export default function AdminDashboard() {
     const updatedConfig = await updateConfig({ ...config, empresasReferidas });
     setConfig(updatedConfig);
     notificar("Empresas actualizadas");
+  }
+
+  async function handleGuardarAnuncios(anuncios) {
+    const updatedConfig = await updateConfig({ ...config, anuncios });
+    setConfig(updatedConfig);
+    notificar("Anuncios actualizados");
   }
 
   async function handleGuardarInventario(id, inventario) {
@@ -334,6 +346,13 @@ export default function AdminDashboard() {
             key={JSON.stringify(config.empresasReferidas || [])}
             initialCompanies={config.empresasReferidas || []}
             onSave={handleGuardarEmpresas}
+          />
+        )}
+        {tab === "anuncios" && (
+          <AdminAnnouncements
+            key={JSON.stringify(config.anuncios || [])}
+            initialAnnouncements={config.anuncios || []}
+            onSave={handleGuardarAnuncios}
           />
         )}
         {tab === "config" && (

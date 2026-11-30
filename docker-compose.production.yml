@@ -1,0 +1,41 @@
+services:
+  api:
+    image: juniordone/3depotrd:v1.0.0
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgresql://postgres:TU_PASSWORD@panel.oneredrd.com:5436/depot3d
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-Propietario}
+    volumes:
+      - depot3d_uploads:/app/uploads
+    networks:
+      - proxy_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.depot3d-api.rule=Host(`api.3depotrd.com`)"
+      - "traefik.http.routers.depot3d-api.entrypoints=websecure"
+      - "traefik.http.routers.depot3d-api.tls.certresolver=letsencrypt"
+      - "traefik.http.services.depot3d-api.loadbalancer.server.port=4000"
+
+  web:
+    image: juniordone/3depot-web:v1.0.0
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      - proxy_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.depot3d-web.rule=Host(`3depotrd.com`) || Host(`www.3depotrd.com`)"
+      - "traefik.http.routers.depot3d-web.entrypoints=websecure"
+      - "traefik.http.routers.depot3d-web.tls.certresolver=letsencrypt"
+      - "traefik.http.services.depot3d-web.loadbalancer.server.port=80"
+
+volumes:
+  depot3d_uploads:
+
+networks:
+  proxy_net:
+    external: true

@@ -63,9 +63,11 @@ export async function loginAdmin(username, password) {
   return await res.json();
 }
 
+// En catalogApi.js dentro de adminRequest:
 async function adminRequest(path, { method = "GET", body } = {}) {
   const res = await fetch(`${API_URL}${path}`, {
     method,
+    cache: "no-store",
     headers: getAuthHeaders(),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });

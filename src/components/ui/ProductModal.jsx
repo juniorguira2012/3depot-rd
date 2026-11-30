@@ -2,7 +2,11 @@ import { useState } from "react";
 import { ShoppingCart, X } from "lucide-react";
 import InstagramIcon from "./InstagramIcon";
 import { SITE_CONFIG } from "../../data/productos";
-import { parsePriceToCents } from "../../utils/pricing";
+import {
+  formatPrice,
+  getDiscountedPriceCents,
+  parsePriceToCents,
+} from "../../utils/pricing";
 import { resolveColorSwatch } from "../../utils/colors";
 
 export default function ProductModal({
@@ -19,7 +23,9 @@ export default function ProductModal({
 
   if (!producto) return null;
 
-  const priceCents = parsePriceToCents(producto.precio);
+  const discount = Number(producto.descuento) || 0;
+  const priceCents = getDiscountedPriceCents(producto.precio, discount);
+  const originalPriceCents = parsePriceToCents(producto.precio);
   const colores = Array.isArray(producto.colores) ? producto.colores : [];
   const puedeAgregar =
     coloresSeleccionados.length > 0 &&
@@ -34,11 +40,11 @@ export default function ProductModal({
       onClick={onClose}
     >
       <div
-        className="bg-white border border-zinc-200 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2">
-          <div className="h-64 md:h-full bg-zinc-100">
+          className="bg-white border border-zinc-200 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2">
+            <div className="w-full h-60 sm:h-72 md:h-full bg-zinc-100 overflow-hidden">
             <img
               src={producto.imagen}
               alt={producto.nombre}
@@ -66,7 +72,19 @@ export default function ProductModal({
                 {producto.nombre}
               </h3>
               <p className="text-2xl font-black text-blue-400 mt-2">
-                {producto.precio}
+                {discount > 0 && originalPriceCents !== null && (
+                  <span className="mr-2 text-base font-medium text-zinc-400 line-through">
+                    {producto.precio}
+                  </span>
+                )}
+                {discount > 0 && priceCents !== null
+                  ? formatPrice(priceCents)
+                  : producto.precio}
+                {discount > 0 && (
+                  <span className="ml-2 text-sm font-bold text-emerald-600">
+                    -{discount}%
+                  </span>
+                )}
               </p>
               <p className="text-zinc-500 text-sm mt-3 leading-relaxed">
                 {producto.descripcion}
@@ -96,7 +114,7 @@ export default function ProductModal({
                       Este producto no tiene colores configurados.
                     </p>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="max-h-[28dvh] sm:max-h-52 overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {colores.map((color) => {
                         const stock = Number.isSafeInteger(
                           producto.inventario?.[color]

@@ -1,4 +1,4 @@
-import { Upload } from "lucide-react";
+import { Upload, X} from "lucide-react";
 import { COLOR_OPTIONS, resolveColorSwatch } from "../../utils/colors";
 
 export default function AdminProductModal({
@@ -15,10 +15,20 @@ export default function AdminProductModal({
         onSubmit={onSubmit}
         className="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto"
       >
-        <h3 className="text-lg font-bold">
-          {formProd.id ? "Editar Producto" : "Nuevo Producto"}
-        </h3>
-
+        <div className="flex items-center justify-between gap-4 border-b border-zinc-800 pb-3">
+          <h3 className="text-lg font-bold text-white">
+            {formProd.id ? "Editar Producto" : "Nuevo Producto"}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar modal"
+            title="Cerrar"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800/80 text-zinc-300 transition-all hover:border-zinc-600 hover:bg-zinc-700 hover:text-white active:scale-95 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="text-xs text-zinc-400 block mb-1">Nombre</label>
@@ -75,6 +85,29 @@ export default function AdminProductModal({
               className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm"
             />
           </div>
+          <div>
+            <label className="text-xs text-zinc-400 block mb-1">
+              Descuento (%)
+            </label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              required
+              value={formProd.descuento ?? 0}
+              onChange={(e) =>
+                onChange(
+                  "descuento",
+                  e.target.value === "" ? "" : Number(e.target.value)
+                )
+              }
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm"
+            />
+            <p className="mt-1 text-xs text-zinc-500">
+              Usa 0 para quitar el descuento.
+            </p>
+          </div>
         </div>
 
         <div>
@@ -120,7 +153,7 @@ export default function AdminProductModal({
             <label className="text-xs text-zinc-400 block mb-1">
               Colores disponibles (asigna stock en Inventario)
             </label>
-            <div className="grid grid-cols-1 gap-2 rounded-xl border border-zinc-800 bg-zinc-950 p-3 sm:grid-cols-2">
+            <div className="max-h-40 overflow-y-auto grid grid-cols-1 gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950 p-2.5 sm:grid-cols-2">
               {[
                 ...COLOR_OPTIONS,
                 ...formProd.colores

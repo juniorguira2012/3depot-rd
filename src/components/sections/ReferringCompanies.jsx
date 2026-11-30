@@ -1,6 +1,77 @@
+import { useEffect, useRef, useState } from "react";
 import { resolveMediaUrl } from "../../utils/media";
 
 export default function ReferringCompanies({ companies = [] }) {
+  const viewportRef = useRef(null);
+  const [sliderMetrics, setSliderMetrics] = useState({
+    slidesToShow: 5,
+    slideWidth: 0,
+  });
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [jumpWithoutTransition, setJumpWithoutTransition] = useState(false);
+
+  const visibleCompanies = companies.slice(0, 10);
+  const shouldAutoPlay = visibleCompanies.length > sliderMetrics.slidesToShow;
+  const slides = shouldAutoPlay
+    ? [...visibleCompanies, ...visibleCompanies.slice(0, sliderMetrics.slidesToShow)]
+    : visibleCompanies;
+  const slideIndex = shouldAutoPlay
+    ? Math.min(currentSlide, visibleCompanies.length)
+    : 0;
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const updateMetrics = () => {
+      const configuredSlides = Number.parseInt(
+        window
+          .getComputedStyle(viewport)
+          .getPropertyValue("--slides-to-show"),
+        10,
+      );
+      const slidesToShow = configuredSlides || 5;
+      const slideWidth = viewport.clientWidth / slidesToShow;
+
+      setSliderMetrics((current) =>
+        current.slidesToShow === slidesToShow &&
+        current.slideWidth === slideWidth
+          ? current
+          : { slidesToShow, slideWidth },
+      );
+    };
+
+    updateMetrics();
+    const observer = new ResizeObserver(updateMetrics);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!shouldAutoPlay) return;
+
+    const timeout = window.setTimeout(() => {
+      if (currentSlide >= visibleCompanies.length) {
+        setJumpWithoutTransition(true);
+        setCurrentSlide(0);
+      } else {
+        setJumpWithoutTransition(false);
+        setCurrentSlide(currentSlide + 1);
+      }
+    }, 3000);
+
+    return () => window.clearTimeout(timeout);
+  }, [currentSlide, shouldAutoPlay, visibleCompanies.length]);
+
+  useEffect(() => {
+    if (!jumpWithoutTransition) return;
+
+    const frame = window.requestAnimationFrame(() =>
+      setJumpWithoutTransition(false),
+    );
+    return () => window.cancelAnimationFrame(frame);
+  }, [jumpWithoutTransition]);
+
   if (!companies.length) return null;
 
   return (
@@ -18,20 +89,33 @@ export default function ReferringCompanies({ companies = [] }) {
         >
           Empresas que confían en nosotros
         </h2>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
-          {companies.map((company, index) => (
-            <div
-              key={`${company.nombre}-${index}`}
-              className="h-32 w-46 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-shadow hover:shadow-md"
-            >
-              <img
-                src={resolveMediaUrl(company.logoUrl)}
-                alt={`Logo de ${company.nombre}`}
-                className="h-full w-full object-cover"
-                loading="lazy"
-              />
-            </div>
-          ))}
+
+        <div
+          ref={viewportRef}
+          className="referring-viewport mx-auto mt-8 max-w-6xl"
+          aria-live="off"
+        >
+          <div
+            className={`referring-slider-track${shouldAutoPlay ? "" : " is-static"}${jumpWithoutTransition ? " without-transition" : ""}`}
+            style={{
+              transform: `translate3d(-${slideIndex * sliderMetrics.slideWidth}px, 0, 0)`,
+            }}
+          >
+            {slides.map((company, index) => (
+              <div
+                key={`${company.nombre}-${index}`}
+                className="referring-slide flex h-24 items-center justify-center p-3"
+                aria-hidden={index >= visibleCompanies.length}
+              >
+                <img
+                  src={resolveMediaUrl(company.logoUrl)}
+                  alt={`Logo de ${company.nombre}`}
+                  className="max-h-full max-w-full object-contain"
+                  loading="lazy"
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

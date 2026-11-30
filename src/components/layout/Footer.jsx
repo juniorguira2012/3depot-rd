@@ -230,18 +230,20 @@ export default function Footer({ config = SITE_CONFIG }) {
             {/* Logos de empresas mediadoras y métodos en RD */}
             <div className="flex flex-wrap items-center gap-2">
               {[
-                { src: "/payments/azul.png", alt: "Azul", fallback: "AZUL" },
-                { src: "/payments/visa.png", alt: "Visa", fallback: "VISA" },
-                { src: "/payments/mastercard.png", alt: "Mastercard", fallback: "MC" },
-                { src: "/payments/gpay.png", alt: "Google Pay", fallback: "G Pay" },
-                { src: "/payments/paypal.png", alt: "PayPal", fallback: "PayPal" },
-                { src: "/payments/shopify.png", alt: "Shopify", fallback: "Shopify" },
-                { src: "/payments/shop.png", alt: "Shop", fallback: "Shop" },
+                { src: "/azul.png", alt: "Azul", fallback: "AZUL", comingSoon: true },
+                { src: "/visa.png", alt: "Visa", fallback: "VISA", comingSoon: true },
+                { src: "/mastercard.png", alt: "Mastercard", fallback: "MC", comingSoon: true },
+                { src: "/gpay.png", alt: "Google Pay", fallback: "G Pay", comingSoon: true },
+                { src: "/paypal.png", alt: "PayPal", fallback: "PayPal", comingSoon: true },
+                { src: "/shopify.png", alt: "Shopify", fallback: "Shopify", comingSoon: true },
+                { src: "/shop.png", alt: "Shop", fallback: "Shop", comingSoon: true },
               ].map((item) => (
                 <div
                   key={item.alt}
-                  title={item.alt}
-                  className="h-7 min-w-12 px-2 bg-white border border-zinc-300 rounded-md flex items-center justify-center shadow-2xs overflow-hidden"
+                  title={item.comingSoon ? `${item.alt} - Próximamente` : item.alt}
+                  className={`relative h-7 min-w-12 px-2 bg-white border border-zinc-300 rounded-md flex items-center justify-center shadow-2xs overflow-visible ${
+                    item.comingSoon ? "opacity-70" : ""
+                  }`}
                 >
                   <img
                     src={item.src}
@@ -258,6 +260,12 @@ export default function Footer({ config = SITE_CONFIG }) {
                   <span className="hidden text-[10px] font-bold tracking-tight text-zinc-900">
                     {item.fallback}
                   </span>
+
+                  {item.comingSoon && (
+                    <span className=" -top-2 right-0.5 absolute rounded bg-amber-500 px-1 py-0.2 text-[8px] font-bold leading-tight text-white shadow-2xs">
+                      Pronto
+                    </span>
+                  )}
                 </div>
               ))}
             </div>

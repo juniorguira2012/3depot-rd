@@ -1,7 +1,10 @@
 import { ArrowUpRight, Palette } from "lucide-react";
 import { resolveColorSwatch } from "../../utils/colors";
+import { formatPrice, getDiscountedPriceCents } from "../../utils/pricing";
 
 export default function ProductCard({ producto, onSelect }) {
+  const discount = Number(producto.descuento) || 0;
+  const discountedPrice = getDiscountedPriceCents(producto.precio, discount);
   const coloresDisponibles = (producto.colores || []).filter(
     (color) =>
       Number.isSafeInteger(producto.inventario?.[color]) &&
@@ -69,9 +72,23 @@ export default function ProductCard({ producto, onSelect }) {
       </div>
 
       <div className="px-5 pb-5 pt-3 border-t border-zinc-200 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <span className="text-lg font-extrabold text-zinc-800">
-          {producto.precio}
-        </span>
+        <div className="flex flex-col">
+          {discount > 0 && (
+            <span className="text-xs text-zinc-500 line-through">
+              {producto.precio}
+            </span>
+          )}
+          <span className="text-lg font-extrabold text-zinc-800">
+            {discount > 0 && discountedPrice !== null
+              ? formatPrice(discountedPrice)
+              : producto.precio}
+            {discount > 0 && (
+              <span className="ml-2 text-xs font-bold text-emerald-600">
+                -{discount}%
+              </span>
+            )}
+          </span>
+        </div>
         <div className="flex items-center justify-between gap-3 sm:justify-end">
           <button
             type="button"

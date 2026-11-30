@@ -24,6 +24,16 @@ export default function App() {
   const [carrito, setCarrito] = useState([]);
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   const [avisoCarrito, setAvisoCarrito] = useState(null);
+  const activeAnnouncements = (
+    Array.isArray(catalogData.SITE_CONFIG.anuncios)
+      ? catalogData.SITE_CONFIG.anuncios
+      : []
+  ).filter(
+    (announcement) =>
+      announcement?.activo === true &&
+      typeof announcement.texto === "string" &&
+      announcement.texto.trim()
+  );
 
   useEffect(() => {
     if (!avisoCarrito) return undefined;
@@ -156,11 +166,15 @@ export default function App() {
     <div className="min-h-screen bg-white text-zinc-700 font-sans selection:bg-blue-600 selection:text-white">
       <Navbar
         config={catalogData.SITE_CONFIG}
+        announcements={activeAnnouncements}
         cartCount={cantidadEnCarrito}
         onOpenCart={abrirCarrito}
       />
       <main>
-        <HeroVideo config={catalogData.SITE_CONFIG} />
+        <HeroVideo
+          config={catalogData.SITE_CONFIG}
+          hasAnnouncements={activeAnnouncements.length > 0}
+        />
         <Catalogo
           categorias={catalogData.CATEGORIAS}
           productos={catalogData.PRODUCTOS}

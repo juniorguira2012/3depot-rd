@@ -35,7 +35,10 @@ function getYouTubeVideoId(url) {
   }
 }
 
-export default function HeroVideo({ config = SITE_CONFIG }) {
+export default function HeroVideo({
+  config = SITE_CONFIG,
+  hasAnnouncements = false,
+}) {
   const [muted, setMuted] = useState(true);
   const [failedMediaUrl, setFailedMediaUrl] = useState("");
   const [playerVisible, setPlayerVisible] = useState(true);
@@ -92,7 +95,9 @@ export default function HeroVideo({ config = SITE_CONFIG }) {
     <>
       <section
         id="inicio"
-        className="relative h-[92vh] w-full overflow-hidden flex items-center justify-center pt-20 bg-zinc-950"
+        className={`relative flex h-[92vh] w-full items-center justify-center overflow-hidden bg-zinc-950 ${
+          hasAnnouncements ? "pt-0" : "pt-20"
+        }`}
       >
         {posterUrl && (
           <img

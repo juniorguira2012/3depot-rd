@@ -7,6 +7,7 @@ export const SITE_CONFIG = {
   whatsappUrl: "",
   videoHeroUrl: "/promo.mp4", // Acepta un MP4, un GIF local o un enlace de YouTube.
   posterHeroUrl: "",
+  anuncios: [],
   empresasReferidas: [
     {
       nombre: "Habitat",

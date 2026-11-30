@@ -6,7 +6,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { formatPrice, parsePriceToCents } from "../../utils/pricing";
+import {
+  formatPrice,
+  getDiscountedPriceCents,
+} from "../../utils/pricing";
 import { createWhatsappMessageUrl } from "../../utils/whatsapp";
 import { resolveColorSwatch } from "../../utils/colors";
 
@@ -18,7 +21,10 @@ export default function ShoppingCartPanel({
   onRemove,
 }) {
   const totalCents = items.reduce((total, item) => {
-    const priceCents = parsePriceToCents(item.producto.precio);
+    const priceCents = getDiscountedPriceCents(
+      item.producto.precio,
+      item.producto.descuento
+    );
     return total + (priceCents ?? 0) * item.cantidad;
   }, 0);
   const itemCount = items.reduce((count, item) => count + item.cantidad, 0);
@@ -26,7 +32,10 @@ export default function ShoppingCartPanel({
     "Hola, quiero realizar este pedido:",
     "",
     ...items.flatMap(({ producto, color, cantidad }) => {
-      const priceCents = parsePriceToCents(producto.precio);
+      const priceCents = getDiscountedPriceCents(
+        producto.precio,
+        producto.descuento
+      );
       const subtotal =
         priceCents === null ? "Precio por confirmar" : formatPrice(priceCents * cantidad);
       return [
@@ -45,7 +54,8 @@ export default function ShoppingCartPanel({
   ].join("\n");
   const whatsappHref = createWhatsappMessageUrl(whatsappUrl, orderMessage);
   const hasInvalidPrices = items.some(
-    ({ producto }) => parsePriceToCents(producto.precio) === null
+    ({ producto }) =>
+      getDiscountedPriceCents(producto.precio, producto.descuento) === null
   );
 
   return (
@@ -93,7 +103,10 @@ export default function ShoppingCartPanel({
           <>
             <ul className="flex-1 space-y-4 overflow-y-auto p-5">
               {items.map(({ producto, color, cantidad }) => {
-                const priceCents = parsePriceToCents(producto.precio);
+                const priceCents = getDiscountedPriceCents(
+                  producto.precio,
+                  producto.descuento
+                );
                 const existencias = producto.inventario?.[color] ?? 0;
                 return (
                   <li
