@@ -3,9 +3,9 @@ services:
     image: juniordone/3depotrd:v1.3.4
     environment:
       PORT: "4000"
-      DATABASE_URL: postgresql://postgres:24681357@panel.oneredrd.com:5436/3dpot_db
+      DATABASE_URL: postgresql://postgres:poswer@panel.oneredrd.com:5436/3dpot_db
       ADMIN_USERNAME: admin
-      ADMIN_PASSWORD: TodoLopuedoEncristoFilipenses413
+      ADMIN_PASSWORD: myposwer
       ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-Propietario}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
