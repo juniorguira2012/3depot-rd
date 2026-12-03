@@ -3,13 +3,13 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import ProductCard from "../ui/ProductCard";
 import ProductModal from "../ui/ProductModal";
 
-const ITEMS_POR_PAGINA = 3;
+const ITEMS_POR_PAGINA = 4;
 
 export default function Catalogo({
   categorias = [],
   productos = [],
   onAddToCart,
-  getCartQuantity,
+  getCartQuantity = () => 0,
 }) {
   const [categoriaActiva, setCategoriaActiva] = useState("Todos");
   const [busqueda, setBusqueda] = useState("");
@@ -32,6 +32,10 @@ export default function Catalogo({
       (item.descripcion || "").toLowerCase().includes(termino);
     return coincideCategoria && coincideBusqueda;
   });
+  const maxUnidadesVendidas = productos.reduce(
+    (max, product) => Math.max(max, Number(product.unidadesVendidas) || 0),
+    0
+  );
 
   const totalPaginas = Math.max(
     1,
@@ -65,6 +69,16 @@ export default function Catalogo({
   function handleAddToCart(producto, color) {
     onAddToCart(producto, color);
     setProductoSeleccionado(null);
+  }
+
+  function handleQuickAdd(producto) {
+    const colores = Array.isArray(producto.colores) ? producto.colores : [];
+    if (colores.length === 1) {
+      onAddToCart(producto, colores[0]);
+      return;
+    }
+
+    setProductoSeleccionado(producto);
   }
 
   return (
@@ -142,12 +156,17 @@ export default function Catalogo({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {productosVisibles.map((producto) => (
               <ProductCard
                 key={producto.id}
                 producto={producto}
+                isTopSeller={
+                  maxUnidadesVendidas > 0 &&
+                  Number(producto.unidadesVendidas) === maxUnidadesVendidas
+                }
                 onSelect={setProductoSeleccionado}
+                onQuickAdd={handleQuickAdd}
               />
             ))}
           </div>

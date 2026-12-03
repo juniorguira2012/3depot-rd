@@ -1,7 +1,13 @@
+import { useState } from "react";
 import {
+  CheckCircle2,
+  Clipboard,
+  ClipboardCheck,
+  LoaderCircle,
   MessageCircle,
   Minus,
   Plus,
+  Search,
   ShoppingCart,
   Trash2,
   X,
@@ -10,8 +16,9 @@ import {
   formatPrice,
   getDiscountedPriceCents,
 } from "../../utils/pricing";
-import { createWhatsappMessageUrl } from "../../utils/whatsapp";
 import { resolveColorSwatch } from "../../utils/colors";
+import { createCustomerOrder } from "../../services/catalogApi";
+import { createWhatsappMessageUrl } from "../../utils/whatsapp";
 
 export default function ShoppingCartPanel({
   items,
@@ -19,7 +26,18 @@ export default function ShoppingCartPanel({
   onClose,
   onQuantityChange,
   onRemove,
+  onOrderCreated,
 }) {
+  const [customer, setCustomer] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    address: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [confirmation, setConfirmation] = useState(null);
+  const [copied, setCopied] = useState(false);
   const totalCents = items.reduce((total, item) => {
     const priceCents = getDiscountedPriceCents(
       item.producto.precio,
@@ -28,35 +46,68 @@ export default function ShoppingCartPanel({
     return total + (priceCents ?? 0) * item.cantidad;
   }, 0);
   const itemCount = items.reduce((count, item) => count + item.cantidad, 0);
-  const orderMessage = [
-    "Hola, quiero realizar este pedido:",
-    "",
-    ...items.flatMap(({ producto, color, cantidad }) => {
-      const priceCents = getDiscountedPriceCents(
-        producto.precio,
-        producto.descuento
-      );
-      const subtotal =
-        priceCents === null ? "Precio por confirmar" : formatPrice(priceCents * cantidad);
-      return [
-        `*${cantidad} x ${producto.nombre}*`,
-        `Color: ${color}`,
-        `Subtotal: ${subtotal}`,
-        "",
-      ];
-    }),
-    `*Total: ${formatPrice(totalCents)}*`,
-    "",
-    "Nombre:",
-    "Dirección o modalidad de entrega:",
-    "",
-    "Quedo atento/a a los datos de transferencia. Enviaré el comprobante por este chat después de pagar. Entiendo que el pedido se confirma cuando verifiquen el pago.",
-  ].join("\n");
-  const whatsappHref = createWhatsappMessageUrl(whatsappUrl, orderMessage);
   const hasInvalidPrices = items.some(
     ({ producto }) =>
       getDiscountedPriceCents(producto.precio, producto.descuento) === null
   );
+
+  async function handleSubmitOrder(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const order = await createCustomerOrder({
+        customerName: customer.name,
+        customerPhone: customer.phone,
+        customerEmail: customer.email,
+        deliveryAddress: customer.address,
+        items: items.map(({ producto, color, cantidad }) => ({
+          productId: Number(producto.id),
+          color,
+          quantity: cantidad,
+        })),
+      });
+      const whatsappMessage = [
+        "Hola, acabo de registrar este pedido en la tienda:",
+        `Código de seguimiento: ${order.code}`,
+        "",
+        "Productos:",
+        ...items.map(
+          ({ producto, color, cantidad }) =>
+            `${cantidad} x ${producto.nombre} · Color: ${color}`
+        ),
+        "",
+        `Total: ${formatPrice(order.totalCents)}`,
+        "",
+        `Nombre: ${customer.name}`,
+        `Teléfono: ${customer.phone}`,
+        `Correo: ${customer.email}`,
+        `Dirección/modalidad de entrega: ${customer.address}`,
+      ].join("\n");
+      setConfirmation({
+        ...order,
+        whatsappHref: createWhatsappMessageUrl(whatsappUrl, whatsappMessage),
+      });
+      onOrderCreated();
+    } catch (error) {
+      setSubmitError(error.message || "No se pudo enviar el pedido.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function copyTrackingCode() {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("No se pudo copiar. Anota el código para consultarlo.");
+      }
+      await navigator.clipboard.writeText(confirmation.code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch (error) {
+      setSubmitError(error.message);
+    }
+  }
 
   return (
     <div
@@ -74,7 +125,7 @@ export default function ShoppingCartPanel({
           <div className="flex items-center gap-3">
             <ShoppingCart className="h-5 w-5 text-blue-400" />
             <h2 id="shopping-cart-title" className="text-lg font-bold text-zinc-700">
-              Tu carrito ({itemCount})
+              {confirmation ? "Pedido recibido" : `Tu carrito (${itemCount})`}
             </h2>
           </div>
           <button
@@ -87,7 +138,63 @@ export default function ShoppingCartPanel({
           </button>
         </header>
 
-        {items.length === 0 ? (
+        {confirmation ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-8 text-center">
+            <CheckCircle2 className="h-12 w-12 text-emerald-600" />
+            <div>
+              <h3 className="text-xl font-bold text-zinc-800">
+                ¡Pedido recibido!
+              </h3>
+              <p className="mt-2 text-sm text-zinc-600">
+                Guarda este código para consultar el estado de tu pedido. Enviaremos las actualizaciones al correo indicado.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={copyTrackingCode}
+              className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 font-mono text-lg font-bold tracking-widest text-blue-800 hover:bg-blue-100"
+              aria-label="Copiar código de seguimiento"
+            >
+              {copied ? (
+                <ClipboardCheck className="h-5 w-5" />
+              ) : (
+                <Clipboard className="h-5 w-5" />
+              )}
+              {confirmation.code}
+            </button>
+            {submitError && (
+              <p role="alert" className="text-sm text-red-600">
+                {submitError}
+              </p>
+            )}
+            <a
+              href="#seguimiento-pedido"
+              onClick={onClose}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              <Search className="h-4 w-4" />
+              Rastrear pedido
+            </a>
+            {confirmation.whatsappHref ? (
+              <a
+                href={confirmation.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Enviar también por WhatsApp
+              </a>
+            ) : (
+              <p className="text-xs text-zinc-500">
+                Configura el número de WhatsApp de la tienda para compartir también el pedido por ese medio.
+              </p>
+            )}
+            <p className="text-xs text-zinc-500">
+              WhatsApp abrirá un mensaje preparado; debes pulsar Enviar. El correo se enviará cuando cambie el estado del pedido.
+            </p>
+          </div>
+        ) : items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
             <ShoppingCart className="h-10 w-10 text-zinc-400" />
             <p className="text-zinc-600">Tu carrito está vacío.</p>
@@ -101,7 +208,7 @@ export default function ShoppingCartPanel({
           </div>
         ) : (
           <>
-            <ul className="flex-1 space-y-4 overflow-y-auto p-5">
+            <ul className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
               {items.map(({ producto, color, cantidad }) => {
                 const priceCents = getDiscountedPriceCents(
                   producto.precio,
@@ -180,36 +287,98 @@ export default function ShoppingCartPanel({
               })}
             </ul>
 
-            <footer className="space-y-4 border-t border-zinc-200 p-5">
+            <footer className="max-h-[55vh] space-y-4 overflow-y-auto border-t border-zinc-200 p-5">
               <div className="flex items-center justify-between text-lg font-bold text-zinc-700">
                 <span>Total</span>
                 <span>{formatPrice(totalCents)}</span>
               </div>
-              <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                Te enviaremos los datos para transferir por este chat. Luego
-                comparte aquí el comprobante; confirmaremos el pedido al
-                verificar el pago.
-              </p>
               {hasInvalidPrices ? (
                 <p role="alert" className="text-sm text-red-600">
-                  No se puede preparar el pedido porque hay productos sin un
-                  precio válido.
+                  No se puede enviar el pedido porque hay productos sin un precio válido.
                 </p>
-              ) : whatsappHref ? (
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-emerald-500"
-                >
-                  <MessageCircle className="h-5 w-5" />
-                  Enviar pedido por WhatsApp
-                </a>
               ) : (
-                <p role="alert" className="text-sm text-red-600">
-                  Configura un número o enlace válido de WhatsApp en
-                  Configuración del sitio para recibir pedidos.
-                </p>
+                <form onSubmit={handleSubmitOrder} className="space-y-3">
+                  <p className="text-sm font-semibold text-zinc-800">
+                    Datos para recibir y dar seguimiento a tu pedido
+                  </p>
+                  <label className="block space-y-1 text-xs font-medium text-zinc-600">
+                    Nombre completo
+                    <input
+                      type="text"
+                      required
+                      maxLength={100}
+                      autoComplete="name"
+                      value={customer.name}
+                      onChange={(event) =>
+                        setCustomer((current) => ({ ...current, name: event.target.value }))
+                      }
+                      className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-800 focus:border-blue-500 focus:outline-none"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-xs font-medium text-zinc-600">
+                    Teléfono / WhatsApp
+                    <input
+                      type="tel"
+                      required
+                      maxLength={40}
+                      autoComplete="tel"
+                      value={customer.phone}
+                      onChange={(event) =>
+                        setCustomer((current) => ({ ...current, phone: event.target.value }))
+                      }
+                      className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-800 focus:border-blue-500 focus:outline-none"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-xs font-medium text-zinc-600">
+                    Correo electrónico
+                    <input
+                      type="email"
+                      required
+                      maxLength={254}
+                      autoComplete="email"
+                      value={customer.email}
+                      onChange={(event) =>
+                        setCustomer((current) => ({ ...current, email: event.target.value }))
+                      }
+                      className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-800 focus:border-blue-500 focus:outline-none"
+                    />
+                  </label>
+                  <label className="block space-y-1 text-xs font-medium text-zinc-600">
+                    Dirección o modalidad de entrega
+                    <textarea
+                      required
+                      maxLength={300}
+                      autoComplete="street-address"
+                      rows={2}
+                      value={customer.address}
+                      onChange={(event) =>
+                        setCustomer((current) => ({ ...current, address: event.target.value }))
+                      }
+                      placeholder="Dirección, retiro u otra indicación"
+                      className="w-full resize-y rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-800 focus:border-blue-500 focus:outline-none"
+                    />
+                  </label>
+                  <p className="text-xs text-zinc-500">
+                    Usaremos estos datos para gestionar el pedido y enviar avisos al correo. Si eliges WhatsApp, se incluirán en el mensaje preparado.
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {submitting ? (
+                      <LoaderCircle className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <ShoppingCart className="h-5 w-5" />
+                    )}
+                    {submitting ? "Enviando pedido..." : "Enviar pedido"}
+                  </button>
+                  {submitError && (
+                    <p role="alert" className="text-sm text-red-600">
+                      {submitError}
+                    </p>
+                  )}
+                </form>
               )}
             </footer>
           </>

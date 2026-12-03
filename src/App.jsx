@@ -5,6 +5,7 @@ import Footer from "./components/layout/Footer";
 import HeroVideo from "./components/sections/HeroVideo";
 import Catalogo from "./components/sections/Catalogo";
 import CustomOrders from "./components/sections/CustomOrders";
+import OrderTracker from "./components/sections/OrderTracker";
 import ReferringCompanies from "./components/sections/ReferringCompanies";
 import AdminDashboard from "./components/admin/AdminDashboard";
 import ShoppingCartPanel from "./components/ui/ShoppingCart";
@@ -182,6 +183,7 @@ export default function App() {
           onAddToCart={agregarAlCarrito}
           getCartQuantity={obtenerCantidadEnCarrito}
         />
+        <OrderTracker />
         <CustomOrders config={catalogData.SITE_CONFIG} />
         <ReferringCompanies
           companies={catalogData.SITE_CONFIG.empresasReferidas}
@@ -194,6 +196,7 @@ export default function App() {
           whatsappUrl={catalogData.SITE_CONFIG.whatsappUrl}
           onClose={() => setCarritoAbierto(false)}
           onQuantityChange={cambiarCantidad}
+          onOrderCreated={() => setCarrito([])}
           onRemove={(productoId, color) =>
             setCarrito((actual) =>
               actual.filter(

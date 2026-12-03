@@ -39,17 +39,17 @@ export default function AdminAccount({ onPasswordChanged }) {
   }
 
   return (
-    <section className="max-w-xl space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+    <section className="max-w-xl space-y-5 rounded-2xl border border-zinc-200 bg-white p-6">
       <div>
         <h2 className="text-lg font-bold">Mi cuenta</h2>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-zinc-500">
           Cambia tu contraseña. Las contraseñas deben tener al menos 12 caracteres.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <label className="block">
-          <span className="mb-1 block text-xs text-zinc-400">
+          <span className="mb-1 block text-xs text-zinc-500">
             Contraseña actual
           </span>
           <input
@@ -58,11 +58,11 @@ export default function AdminAccount({ onPasswordChanged }) {
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
             required
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-zinc-400">
+          <span className="mb-1 block text-xs text-zinc-500">
             Nueva contraseña
           </span>
           <input
@@ -73,11 +73,11 @@ export default function AdminAccount({ onPasswordChanged }) {
             minLength={12}
             maxLength={1024}
             required
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-zinc-400">
+          <span className="mb-1 block text-xs text-zinc-500">
             Confirmar nueva contraseña
           </span>
           <input
@@ -88,20 +88,20 @@ export default function AdminAccount({ onPasswordChanged }) {
             minLength={12}
             maxLength={1024}
             required
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
           />
         </label>
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold hover:bg-blue-500 disabled:cursor-wait disabled:opacity-60"
+          className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
         >
           {saving ? "Actualizando..." : "Cambiar contraseña"}
         </button>
       </form>
 
-      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-      {success && <p role="status" className="text-sm text-emerald-400">{success}</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {success && <p role="status" className="text-sm text-emerald-600">{success}</p>}
     </section>
   );
 }

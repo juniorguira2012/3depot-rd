@@ -1,250 +1,246 @@
-import { useState } from "react";
-import { PackageCheck, ShoppingBag } from "lucide-react";
+import { Fragment, useState } from "react";
+import { Package, Pencil, ShoppingBag } from "lucide-react";
 
-function getInventoryDrafts(productos) {
-  return Object.fromEntries(
-    productos.map((producto) => [
-      producto.id,
-      Object.fromEntries(
-        (producto.colores || []).map((color) => [
-          color,
-          producto.inventario?.[color] ?? 0,
-        ])
-      ),
-    ])
-  );
+function getProductStock(product) {
+  return (product.colores || []).reduce((total, color) => {
+    const quantity = product.inventario?.[color] ?? 0;
+    return total + (Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0);
+  }, 0);
 }
 
 export default function AdminInventory({
   productos,
-  onSaveInventory,
+  onEditProduct,
   onRegisterSale,
 }) {
-  const [inventoryDrafts, setInventoryDrafts] = useState(() =>
-    getInventoryDrafts(productos)
-  );
   const [saleQuantities, setSaleQuantities] = useState({});
-  const [savingProductId, setSavingProductId] = useState(null);
+  const [expandedProductId, setExpandedProductId] = useState(null);
   const [sellingVariant, setSellingVariant] = useState("");
   const [error, setError] = useState("");
 
-  function updateStock(productId, color, value) {
-    setInventoryDrafts((current) => ({
-      ...current,
-      [productId]: {
-        ...current[productId],
-        [color]: value === "" ? "" : Number(value),
-      },
-    }));
-  }
-
-  async function saveInventory(producto) {
-    const inventario = inventoryDrafts[producto.id] || {};
-    for (const [color, cantidad] of Object.entries(inventario)) {
-      if (!Number.isSafeInteger(cantidad) || cantidad < 0) {
-        setError(`La cantidad de "${color}" debe ser un entero no negativo.`);
-        return;
-      }
-    }
-
-    setSavingProductId(producto.id);
-    setError("");
-    try {
-      const savedInventory = await onSaveInventory(producto.id, inventario);
-      setInventoryDrafts((current) => ({
-        ...current,
-        [producto.id]: savedInventory,
-      }));
-    } catch (saveError) {
-      setError(saveError.message);
-    } finally {
-      setSavingProductId(null);
-    }
-  }
-
-  async function confirmSale(producto, color, variantKey) {
-    const cantidad = Number(saleQuantities[variantKey] ?? 1);
-    if (!Number.isSafeInteger(cantidad) || cantidad < 1) {
+  async function confirmSale(product, color, variantKey) {
+    const quantity = Number(saleQuantities[variantKey] ?? 1);
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
       setError("La cantidad de la venta debe ser un entero mayor que cero.");
       return;
     }
-    if (
-      !window.confirm(
-        `¿Confirmar la venta de ${cantidad} unidad(es) de ${producto.nombre} (${color})?`
-      )
-    ) {
+
+    if (!window.confirm(
+      `¿Confirmar la venta de ${quantity} unidad(es) de ${product.nombre} (${color})?`
+    )) {
       return;
     }
 
     setSellingVariant(variantKey);
     setError("");
     try {
-      const updatedInventory = await onRegisterSale(
-        producto.id,
-        color,
-        cantidad
-      );
-      setInventoryDrafts((current) => ({
-        ...current,
-        [producto.id]: updatedInventory,
-      }));
+      await onRegisterSale(product.id, color, quantity);
       setSaleQuantities((current) => ({ ...current, [variantKey]: 1 }));
     } catch (saleError) {
       setError(saleError.message);
     } finally {
       setSellingVariant("");
     }
+
   }
 
   return (
     <section>
-      <div className="mb-6">
-        <h2 className="text-xl font-bold">Inventario por color</h2>
-        <p className="mt-1 text-sm text-zinc-400">
-          Define las unidades disponibles de cada variante. Las ventas
-          confirmadas descuentan existencias automáticamente.
+      <header className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+          Inventario
+        </h1>
+        <p className="mt-1 text-sm text-zinc-500">
+          Productos, categorías y existencias por color
         </p>
-      </div>
+      </header>
 
       {error && (
-        <p role="alert" className="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+        <p
+          role="alert"
+          className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
           {error}
         </p>
       )}
 
       {productos.length === 0 ? (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 px-6 py-12 text-center text-zinc-400">
+        <div className="rounded-2xl border border-zinc-200 bg-zinc-50 px-6 py-12 text-center text-sm text-zinc-500">
           Todavía no hay productos para administrar.
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {productos.map((producto) => {
-            const colores = producto.colores || [];
-            const borrador = inventoryDrafts[producto.id] || {};
-            const inventario = producto.inventario || {};
-            const totalDisponible = colores.reduce(
-              (total, color) => total + (inventario[color] || 0),
-              0
-            );
+        <div className="overflow-x-auto rounded-2xl border border-zinc-200">
+          <table className="w-full min-w-[42rem] border-collapse text-left">
+            <thead className="bg-zinc-50">
+              <tr className="border-b border-zinc-200 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+                <th scope="col" className="px-3 py-2.5">
+                  Producto
+                </th>
+                <th scope="col" className="px-3 py-2.5">
+                  Categoría
+                </th>
+                <th scope="col" className="px-3 py-2.5">
+                  Existencia
+                </th>
+                <th scope="col" className="px-3 py-2.5 text-right">
+                  Acciones
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100 bg-white">
+              {productos.map((product) => {
+                const colors = product.colores || [];
+                const totalStock = getProductStock(product);
+                const isSaleExpanded = expandedProductId === product.id;
 
-            return (
-              <article
-                key={producto.id}
-                className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900"
-              >
-                <header className="flex items-start justify-between gap-4 border-b border-zinc-800 p-4">
-                  <div className="min-w-0">
-                    <h3 className="truncate font-bold text-white">
-                      {producto.nombre}
-                    </h3>
-                    <p className="mt-1 text-sm text-zinc-400">
-                      {producto.categoria} · {producto.precio}
-                    </p>
-                  </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-800 px-3 py-1 text-xs font-semibold text-zinc-200">
-                    <PackageCheck className="h-3.5 w-3.5 text-blue-400" />
-                    {totalDisponible} en stock
-                  </span>
-                </header>
-
-                <div className="space-y-3 p-4">
-                  {colores.length === 0 ? (
-                    <p className="text-sm text-zinc-500">
-                      Agrega colores desde la edición del producto para
-                      administrar sus existencias.
-                    </p>
-                  ) : (
-                    colores.map((color, index) => {
-                      const variantKey = `${producto.id}:${color}`;
-                      const disponible = inventario[color] || 0;
-                      return (
-                        <div
-                          key={`${producto.id}-${color}`}
-                          className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                              <p className="font-medium text-zinc-200">{color}</p>
-                              <p className="mt-0.5 text-xs text-zinc-500">
-                                {disponible > 0
-                                  ? `${disponible} disponible(s)`
-                                  : "Agotado"}
-                              </p>
-                            </div>
-                            <label className="flex items-center gap-2 text-xs text-zinc-400">
-                              Existencias
-                              <input
-                                type="number"
-                                min="0"
-                                step="1"
-                                value={borrador[color] ?? 0}
-                                onChange={(event) =>
-                                  updateStock(
-                                    producto.id,
-                                    color,
-                                    event.target.value
-                                  )
-                                }
-                                aria-label={`Existencias de ${producto.nombre}, color ${color}`}
-                                className="w-24 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
-                              />
-                            </label>
-                          </div>
-
-                          <div className="mt-3 flex items-center justify-end gap-2 border-t border-zinc-800 pt-3">
-                            <label className="sr-only" htmlFor={`sale-${index}-${producto.id}`}>
-                              Cantidad vendida de {color}
-                            </label>
-                            <input
-                              id={`sale-${index}-${producto.id}`}
-                              type="number"
-                              min="1"
-                              step="1"
-                              value={saleQuantities[variantKey] ?? 1}
-                              onChange={(event) =>
-                                setSaleQuantities((current) => ({
-                                  ...current,
-                                  [variantKey]: event.target.value,
-                                }))
-                              }
-                              className="w-20 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
+                return (
+                  <Fragment key={product.id}>
+                    <tr className="hover:bg-zinc-50/80">
+                      <td className="px-3 py-2.5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          {product.imagen ? (
+                            <img
+                              src={product.imagen}
+                              alt=""
+                              className="h-10 w-10 shrink-0 rounded-lg border border-zinc-200 object-cover"
                             />
-                            <button
-                              type="button"
-                              disabled={
-                                sellingVariant === variantKey || disponible < 1
-                              }
-                              onClick={() =>
-                                confirmSale(producto, color, variantKey)
-                              }
-                              className="inline-flex items-center gap-2 rounded-lg bg-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:bg-blue-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <ShoppingBag className="h-3.5 w-3.5" />
-                              {sellingVariant === variantKey
-                                ? "Confirmando..."
-                                : "Confirmar venta"}
-                            </button>
+                          ) : (
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-400">
+                              <Package className="h-4 w-4" />
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-zinc-900">
+                              {product.nombre}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-zinc-500">
+                              Código: {product.id}
+                              {product.etiqueta && ` · ${product.etiqueta}`}
+                            </p>
                           </div>
                         </div>
-                      );
-                    })
-                  )}
-                  {colores.length > 0 && (
-                    <button
-                      type="button"
-                      disabled={savingProductId === producto.id}
-                      onClick={() => saveInventory(producto)}
-                      className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-wait disabled:opacity-60"
-                    >
-                      {savingProductId === producto.id
-                        ? "Guardando..."
-                        : "Guardar existencias"}
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-zinc-600">
+                        {product.categoria}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <p className="text-sm font-semibold text-zinc-800">
+                          {totalStock} unidades
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-zinc-500">
+                          {colors.length > 0
+                            ? colors
+                                .map(
+                                  (color) =>
+                                    `${color}: ${product.inventario?.[color] ?? 0}`
+                                )
+                                .join(" · ")
+                            : "Sin variantes"}
+                        </p>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onEditProduct(product)}
+                            aria-label={`Editar ${product.nombre}`}
+                            title="Editar producto"
+                            className="rounded-lg border border-zinc-200 p-1.5 text-zinc-600 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={colors.length === 0}
+                            onClick={() =>
+                              setExpandedProductId((current) =>
+                                current === product.id ? null : product.id
+                              )
+                            }
+                            aria-expanded={isSaleExpanded}
+                            aria-label={`Registrar venta de ${product.nombre}`}
+                            title="Registrar venta"
+                            className="rounded-lg border border-zinc-200 p-1.5 text-zinc-600 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            <ShoppingBag className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    {isSaleExpanded && (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="bg-zinc-50 px-4 py-3"
+                        >
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            {colors.map((color) => {
+                              const variantKey = `${product.id}:${color}`;
+                              const available =
+                                product.inventario?.[color] ?? 0;
+
+                              return (
+                                <div
+                                  key={variantKey}
+                                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-3"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-medium text-zinc-800">
+                                      {color}
+                                    </p>
+                                    <p className="text-xs text-zinc-500">
+                                      {available} disponible(s)
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <label
+                                      className="sr-only"
+                                      htmlFor={`sale-${product.id}-${colors.indexOf(color)}`}
+                                    >
+                                      Cantidad vendida de {product.nombre} ({color})
+                                    </label>
+                                    <input
+                                      id={`sale-${product.id}-${colors.indexOf(color)}`}
+                                      type="number"
+                                      min="1"
+                                      step="1"
+                                      value={saleQuantities[variantKey] ?? 1}
+                                      onChange={(event) =>
+                                        setSaleQuantities((current) => ({
+                                          ...current,
+                                          [variantKey]: event.target.value,
+                                        }))
+                                      }
+                                      className="w-16 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none"
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        sellingVariant === variantKey ||
+                                        available < 1
+                                      }
+                                      onClick={() =>
+                                        confirmSale(product, color, variantKey)
+                                      }
+                                      className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                      {sellingVariant === variantKey
+                                        ? "Confirmando..."
+                                        : "Vender"}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </section>

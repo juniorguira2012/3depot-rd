@@ -56,14 +56,14 @@ export default function AdminAnnouncements({
   return (
     <form
       onSubmit={handleSubmit}
-      className="max-w-3xl space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-6"
+      className="max-w-3xl space-y-5 rounded-2xl border border-zinc-200 bg-white p-6"
     >
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold">
-          <Megaphone className="h-5 w-5 text-blue-400" />
+          <Megaphone className="h-5 w-5 text-blue-600" />
           Cinta de anuncios
         </h2>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-zinc-500">
           Administra los textos que se desplazan debajo del menú del sitio.
         </p>
       </div>
@@ -72,7 +72,7 @@ export default function AdminAnnouncements({
         {announcements.map((announcement, index) => (
           <div
             key={index}
-            className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-4 sm:flex-row sm:items-center"
+            className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 sm:flex-row sm:items-center"
           >
             <label className="sr-only" htmlFor={`announcement-${index}`}>
               Texto del anuncio {index + 1}
@@ -86,9 +86,9 @@ export default function AdminAnnouncements({
                 updateAnnouncement(index, { texto: event.target.value })
               }
               placeholder="Ej.: Envíos disponibles a todo el país"
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
             />
-            <label className="inline-flex shrink-0 items-center gap-2 text-sm text-zinc-300">
+            <label className="inline-flex shrink-0 items-center gap-2 text-sm text-zinc-600">
               <input
                 type="checkbox"
                 checked={announcement.activo}
@@ -109,7 +109,7 @@ export default function AdminAnnouncements({
                 )
               }
               aria-label={`Eliminar anuncio ${index + 1}`}
-              className="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-zinc-400 transition-colors hover:bg-red-500/10 hover:text-red-400"
+              className="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-zinc-500 transition-colors hover:bg-red-500/10 hover:text-red-600"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -122,7 +122,7 @@ export default function AdminAnnouncements({
           type="button"
           onClick={addAnnouncement}
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
           Agregar anuncio
@@ -130,7 +130,7 @@ export default function AdminAnnouncements({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {saving ? "Guardando..." : "Guardar anuncios"}
@@ -138,7 +138,7 @@ export default function AdminAnnouncements({
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-red-600">
           {error}
         </p>
       )}

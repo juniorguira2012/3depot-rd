@@ -26,3 +26,24 @@ primer propietario cuando la tabla de usuarios está vacía. Cambiarlas después
 no restablece una cuenta existente; usa la administración del panel para
 cambiar contraseñas. Las sesiones del antiguo token compartido dejan de ser
 válidas al activar este sistema; `ADMIN_TOKEN` ya no se utiliza.
+
+## Pedidos y notificaciones por correo
+
+El cliente envía el pedido desde el carrito con su nombre, teléfono, correo y
+dirección o modalidad de entrega. El servidor genera el código de seguimiento.
+El administrador confirma el pedido desde **Pedidos**; al pasar de **Recibido**
+a un estado de preparación o posterior se descuentan las existencias. Si se
+cancela un pedido confirmado, se restauran.
+
+El propietario puede configurar SMTP desde **Administración → Correo SMTP** y
+enviar un correo de prueba. Define `SMTP_ENCRYPTION_KEY` una sola vez en el
+entorno seguro del servidor: debe ser una clave aleatoria de 32 bytes en
+Base64, por ejemplo, generada con `openssl rand -base64 32`. Se usa para cifrar
+la contraseña SMTP antes de guardarla en PostgreSQL. No la cambies ni la
+compartas después de guardar la configuración, pues se necesitaría para
+descifrarla. `PUBLIC_SITE_URL` se usa para formar el enlace del rastreador.
+
+Como alternativa, el servidor conserva soporte para credenciales `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` y `SMTP_FROM` definidas
+en el entorno. Si el correo de una actualización falla, el estado queda
+guardado y el administrador recibe una advertencia en el panel.

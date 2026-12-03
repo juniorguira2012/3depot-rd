@@ -119,9 +119,9 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
 
   return (
     <div className="max-w-4xl space-y-6">
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+      <section className="rounded-2xl border border-zinc-200 bg-white p-6">
         <h2 className="text-lg font-bold">Crear usuario</h2>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-zinc-500">
           El usuario podrá cambiar su propia contraseña desde «Mi cuenta».
         </p>
         <form
@@ -143,7 +143,7 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
             placeholder="Usuario"
             aria-label="Usuario nuevo"
             required
-            className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
           />
           <input
             value={newUser.displayName}
@@ -157,7 +157,7 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
             placeholder="Nombre para mostrar"
             aria-label="Nombre del usuario nuevo"
             required
-            className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
           />
           <input
             type="password"
@@ -174,9 +174,9 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
             placeholder="Contraseña (mínimo 12 caracteres)"
             aria-label="Contraseña del usuario nuevo"
             required
-            className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
           />
-          <label className="flex items-center gap-2 text-sm text-zinc-300">
+          <label className="flex items-center gap-2 text-sm text-zinc-600">
             <input
               type="checkbox"
               checked={newUser.isOwner}
@@ -193,7 +193,7 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
           <button
             type="submit"
             disabled={savingNew}
-            className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold hover:bg-blue-500 disabled:cursor-wait disabled:opacity-60 sm:col-span-2"
+            className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60 sm:col-span-2"
           >
             {savingNew ? "Creando..." : "Crear usuario"}
           </button>
@@ -203,9 +203,9 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
       <section className="space-y-3">
         <h2 className="text-lg font-bold">Usuarios existentes</h2>
         {loading ? (
-          <p className="text-sm text-zinc-400">Cargando usuarios...</p>
+          <p className="text-sm text-zinc-500">Cargando usuarios...</p>
         ) : users.length === 0 ? (
-          <p className="text-sm text-zinc-400">No hay usuarios registrados.</p>
+          <p className="text-sm text-zinc-500">No hay usuarios registrados.</p>
         ) : (
           users.map((user) => {
             const draft = drafts[user.id] || createDraft(user);
@@ -216,7 +216,7 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
                   event.preventDefault();
                   handleSave(user);
                 }}
-                className="grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:grid-cols-2"
+                className="grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:grid-cols-2"
               >
                 <input
                   value={draft.username}
@@ -229,7 +229,7 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
                   pattern="[A-Za-z0-9._-]+"
                   aria-label={`Usuario de ${user.username}`}
                   required
-                  className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
                 />
                 <input
                   value={draft.displayName}
@@ -239,7 +239,7 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
                   maxLength={80}
                   aria-label={`Nombre de ${user.username}`}
                   required
-                  className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
                 />
                 <input
                   type="password"
@@ -252,9 +252,9 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
                   maxLength={1024}
                   placeholder="Nueva contraseña (opcional)"
                   aria-label={`Nueva contraseña de ${user.username}`}
-                  className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm"
+                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
                 />
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-300">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-600">
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
@@ -284,7 +284,7 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
                 <button
                   type="submit"
                   disabled={savingId === user.id}
-                  className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-200 hover:bg-zinc-800 disabled:cursor-wait disabled:opacity-60 sm:col-span-2"
+                  className="rounded-xl border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100 disabled:cursor-wait disabled:opacity-60 sm:col-span-2"
                 >
                   {savingId === user.id ? "Guardando..." : "Guardar cambios"}
                 </button>
@@ -294,8 +294,8 @@ export default function AdminUsers({ currentUser, onUserUpdated }) {
         )}
       </section>
 
-      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-      {notice && <p role="status" className="text-sm text-emerald-400">{notice}</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {notice && <p role="status" className="text-sm text-emerald-600">{notice}</p>}
     </div>
   );
 }

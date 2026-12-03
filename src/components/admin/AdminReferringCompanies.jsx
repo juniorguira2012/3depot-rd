@@ -78,11 +78,11 @@ export default function AdminReferringCompanies({
   return (
     <form
       onSubmit={handleSubmit}
-      className="max-w-3xl space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-6"
+      className="max-w-3xl space-y-5 rounded-2xl border border-zinc-200 bg-white p-6"
     >
       <div>
         <h2 className="text-lg font-bold">Empresas que nos recomiendan</h2>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-zinc-500">
           Agrega la URL del logo o sube una imagen para mostrarla antes del footer.
         </p>
       </div>
@@ -91,13 +91,13 @@ export default function AdminReferringCompanies({
         {companies.map((company, index) => (
           <div
             key={`${company.nombre}-${index}`}
-            className="grid gap-4 rounded-xl border border-zinc-800 bg-zinc-950 p-4 sm:grid-cols-[1fr_auto]"
+            className="grid gap-4 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-[1fr_auto]"
           >
             <div className="space-y-3">
               <div>
                 <label
                   htmlFor={`company-name-${index}`}
-                  className="mb-1 block text-xs text-zinc-400"
+                  className="mb-1 block text-xs text-zinc-500"
                 >
                   Nombre de la empresa
                 </label>
@@ -109,13 +109,13 @@ export default function AdminReferringCompanies({
                     updateCompany(index, { nombre: event.target.value })
                   }
                   placeholder="Nombre de la empresa"
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div>
                 <label
                   htmlFor={`company-logo-url-${index}`}
-                  className="mb-1 block text-xs text-zinc-400"
+                  className="mb-1 block text-xs text-zinc-500"
                 >
                   URL del logo
                 </label>
@@ -127,10 +127,10 @@ export default function AdminReferringCompanies({
                     updateCompany(index, { logoUrl: event.target.value })
                   }
                   placeholder="https://... o /uploads/..."
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
                 />
               </div>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-zinc-800 px-3 py-2 text-xs font-medium hover:bg-zinc-700">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-xs font-medium hover:bg-zinc-200">
                 <Upload className="h-4 w-4" />
                 {uploadingIndex === index ? "Subiendo..." : "Subir / cambiar logo"}
                 <input
@@ -144,7 +144,7 @@ export default function AdminReferringCompanies({
             </div>
 
             <div className="flex items-center justify-between gap-3 sm:flex-col sm:justify-center">
-              <div className="flex h-20 w-32 items-center justify-center rounded-lg border border-zinc-800 bg-white p-2">
+              <div className="flex h-20 w-32 items-center justify-center rounded-lg border border-zinc-200 bg-white p-2">
                 {company.logoUrl ? (
                   <img
                     src={resolveMediaUrl(company.logoUrl)}
@@ -164,7 +164,7 @@ export default function AdminReferringCompanies({
                 }
                 disabled={uploadingIndex !== null}
                 aria-label={`Eliminar ${company.nombre || "empresa"}`}
-                className="rounded-lg p-2 text-zinc-400 transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg p-2 text-zinc-500 transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -178,7 +178,7 @@ export default function AdminReferringCompanies({
           type="button"
           onClick={addCompany}
           disabled={uploadingIndex !== null || saving}
-          className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
           Agregar empresa
@@ -186,7 +186,7 @@ export default function AdminReferringCompanies({
         <button
           type="submit"
           disabled={saving || uploadingIndex !== null}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {saving ? "Guardando..." : "Guardar empresas"}
@@ -194,7 +194,7 @@ export default function AdminReferringCompanies({
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-red-600">
           {error}
         </p>
       )}

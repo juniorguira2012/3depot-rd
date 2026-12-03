@@ -1,4 +1,4 @@
-import { MessageCircle, ShoppingCart } from "lucide-react";
+import { MessageCircle, PackageSearch, ShoppingCart } from "lucide-react";
 import InstagramIcon from "../ui/InstagramIcon";
 import { SITE_CONFIG } from "../../data/productos";
 import { resolveWhatsappHref } from "../../utils/whatsapp";
@@ -40,6 +40,12 @@ export default function Navbar({
               Catálogo
             </a>
             <a
+              href="#seguimiento-pedido"
+              className="hover:text-blue-400 transition-colors"
+            >
+              Rastrear pedido
+            </a>
+            <a
               href="#personalizados"
               className="hover:text-blue-400 transition-colors"
             >
@@ -48,6 +54,14 @@ export default function Navbar({
           </div>
 
           <div className="flex items-center gap-2.5">
+            <a
+              href="#seguimiento-pedido"
+              aria-label="Rastrear pedido"
+              title="Rastrear pedido"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 md:hidden"
+            >
+              <PackageSearch className="h-4 w-4" />
+            </a>
             <button
               type="button"
               onClick={onOpenCart}

@@ -25,7 +25,17 @@ function normalizeCatalog(data) {
       ])
     ),
     CATEGORIAS: Array.isArray(categorias) ? categorias : CATEGORIAS,
-    PRODUCTOS: Array.isArray(productos) ? productos : PRODUCTOS,
+    PRODUCTOS: Array.isArray(productos)
+      ? productos.map((producto) => ({
+          ...producto,
+          etiqueta: getNormalizedValue(producto, "etiqueta") || "",
+          imagenes: Array.isArray(getNormalizedValue(producto, "imagenes"))
+            ? getNormalizedValue(producto, "imagenes").filter(
+                (image) => typeof image === "string" && image.trim()
+              )
+            : [],
+        }))
+      : PRODUCTOS,
   };
 }
 
@@ -78,6 +88,67 @@ async function adminRequest(path, { method = "GET", body } = {}) {
 
 export async function getCurrentAdmin() {
   return await adminRequest("/api/admin/me");
+}
+
+export async function fetchAdminOrders() {
+  return await adminRequest("/api/admin/orders");
+}
+
+export async function fetchAdminSmtpSettings() {
+  return await adminRequest("/api/admin/smtp-settings");
+}
+
+export async function saveAdminSmtpSettings(settings) {
+  return await adminRequest("/api/admin/smtp-settings", {
+    method: "PUT",
+    body: settings,
+  });
+}
+
+export async function sendAdminSmtpTest(recipient) {
+  return await adminRequest("/api/admin/smtp-settings/test", {
+    method: "POST",
+    body: { recipient },
+  });
+}
+
+export async function createAdminOrder(order) {
+  return await adminRequest("/api/admin/orders", {
+    method: "POST",
+    body: order,
+  });
+}
+
+export async function updateAdminOrder(id, update) {
+  return await adminRequest(`/api/admin/orders/${id}`, {
+    method: "PUT",
+    body: update,
+  });
+}
+
+export async function fetchOrderTracking(code) {
+  const res = await fetch(
+    `${API_URL}/api/orders/track/${encodeURIComponent(code)}`,
+    { cache: "no-store" }
+  );
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || "No se pudo consultar el pedido.");
+  }
+  return data;
+}
+
+export async function createCustomerOrder(order) {
+  const res = await fetch(`${API_URL}/api/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(order),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || "No se pudo enviar el pedido.");
+  }
+  return data;
 }
 
 export async function logoutAdmin() {
@@ -155,8 +226,31 @@ export async function saveProducto(producto) {
     headers: getAuthHeaders(),
     body: JSON.stringify(producto),
   });
-  if (!res.ok) throw new Error("Error guardando producto");
-  return await res.json();
+  const savedProduct = await res.json();
+  if (!res.ok) {
+    throw new Error(savedProduct.error || "Error guardando producto");
+  }
+
+  const expectedLabel = String(producto.etiqueta || "").trim();
+  if (expectedLabel && savedProduct.etiqueta !== expectedLabel) {
+    throw new Error(
+      "El servidor no confirmó la etiqueta. Actualiza la API para guardar este campo."
+    );
+  }
+
+  const expectedImages = (producto.imagenes || []).map((image) =>
+    image.trim()
+  );
+  if (
+    JSON.stringify(savedProduct.imagenes || []) !==
+    JSON.stringify(expectedImages)
+  ) {
+    throw new Error(
+      "El servidor no confirmó la galería. Actualiza la API para guardar varias imágenes."
+    );
+  }
+
+  return savedProduct;
 }
 
 export async function saveProductInventory(id, inventario) {

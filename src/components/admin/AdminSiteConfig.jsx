@@ -72,7 +72,7 @@ export default function AdminSiteConfig({ config, onConfigChange, onSave }) {
   return (
     <form
       onSubmit={handleSave}
-      className="max-w-2xl bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-5"
+      className="max-w-2xl bg-white border border-zinc-200 rounded-2xl p-6 space-y-5"
     >
       <h2 className="text-lg font-bold">
         Configuración General (SITE_CONFIG)
@@ -81,7 +81,7 @@ export default function AdminSiteConfig({ config, onConfigChange, onSave }) {
       <div className="space-y-4">
         {CONFIG_FIELDS.map((field) => (
           <div key={field.key}>
-            <label className="text-xs text-zinc-400 block mb-1">
+            <label className="text-xs text-zinc-500 block mb-1">
               {field.label}
             </label>
             <div className="flex gap-2">
@@ -94,11 +94,11 @@ export default function AdminSiteConfig({ config, onConfigChange, onSave }) {
                     : undefined
                 }
                 onChange={(e) => onConfigChange(field.key, e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-blue-500"
+                className="w-full bg-white border border-zinc-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-blue-500"
               />
               {field.key === "logoUrl" && (
                 <>
-                  <label className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium cursor-pointer shrink-0">
+                  <label className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-medium cursor-pointer shrink-0">
                     <Upload className="w-4 h-4" />
                     <span>
                       {uploadingLogo ? "Subiendo..." : "Subir / Cambiar"}
@@ -115,14 +115,14 @@ export default function AdminSiteConfig({ config, onConfigChange, onSave }) {
                     <img
                       src={resolvePreviewUrl(config.logoUrl)}
                       alt="Vista previa del logo"
-                      className="h-10 w-16 rounded-lg bg-zinc-950 border border-zinc-800 object-contain p-1"
+                      className="h-10 w-16 rounded-lg bg-white border border-zinc-200 object-contain p-1"
                     />
                   )}
                 </>
               )}
             </div>
             {field.key === "logoUrl" && logoUploadError && (
-              <p role="alert" className="mt-1 text-xs text-red-400">
+              <p role="alert" className="mt-1 text-xs text-red-600">
                 {logoUploadError}
               </p>
             )}
@@ -133,12 +133,12 @@ export default function AdminSiteConfig({ config, onConfigChange, onSave }) {
       <button
         type="submit"
         disabled={saving || uploadingLogo}
-        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-sm font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Save className="w-4 h-4" /> {saving ? "Guardando..." : "Guardar Cambios"}
       </button>
       {saveError && (
-        <p role="alert" className="text-xs text-red-400">
+        <p role="alert" className="text-xs text-red-600">
           {saveError}
         </p>
       )}

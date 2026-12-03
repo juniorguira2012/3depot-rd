@@ -1,41 +1,60 @@
 services:
   api:
-    image: juniordone/3depotrd:v1.0.0
-    restart: unless-stopped
+    image: juniordone/3depotrd:v1.3.4
     environment:
-      PORT: 4000
-      DATABASE_URL: postgresql://postgres:TU_PASSWORD@panel.oneredrd.com:5436/depot3d
-      ADMIN_USERNAME: ${ADMIN_USERNAME}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      PORT: "4000"
+      DATABASE_URL: postgresql://postgres:24681357@panel.oneredrd.com:5436/3dpot_db
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: TodoLopuedoEncristoFilipenses413
       ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-Propietario}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_ENCRYPTION_KEY: ${SMTP_ENCRYPTION_KEY:-}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-https://3depotrd.com}
     volumes:
       - depot3d_uploads:/app/uploads
     networks:
-      - proxy_net
-    labels:
+      - network_public
+    deploy:
+      mode: replicated
+      replicas: 1
+      restart_policy:
+        condition: any
+      labels:
       - "traefik.enable=true"
+      - "traefik.docker.network=network_public"
       - "traefik.http.routers.depot3d-api.rule=Host(`api.3depotrd.com`)"
       - "traefik.http.routers.depot3d-api.entrypoints=websecure"
-      - "traefik.http.routers.depot3d-api.tls.certresolver=letsencrypt"
-      - "traefik.http.services.depot3d-api.loadbalancer.server.port=4000"
+      - "traefik.http.routers.depot3d-api.tls=true"
+      - "traefik.http.routers.depot3d-api.tls.certresolver=letsencryptresolver"
+      - "traefik.http.routers.depot3d-api.service=depot3d-api-svc"
+      - "traefik.http.services.depot3d-api-svc.loadbalancer.server.port=4000"
 
   web:
-    image: juniordone/3depot-web:v1.0.0
-    restart: unless-stopped
+    image: juniordone/3depot-web:v1.3.4
     depends_on:
       - api
     networks:
-      - proxy_net
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.depot3d-web.rule=Host(`3depotrd.com`) || Host(`www.3depotrd.com`)"
-      - "traefik.http.routers.depot3d-web.entrypoints=websecure"
-      - "traefik.http.routers.depot3d-web.tls.certresolver=letsencrypt"
-      - "traefik.http.services.depot3d-web.loadbalancer.server.port=80"
+      - network_public
+    deploy:
+      mode: replicated
+      replicas: 1
+      restart_policy:
+        condition: any
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.depot3d-web.rule=Host(`3depotrd.com`) || Host(`www.3depotrd.com`)"
+        - "traefik.http.routers.depot3d-web.entrypoints=websecure"
+        - "traefik.http.routers.depot3d-web.tls.certresolver=letsencryptresolver"
+        - "traefik.http.services.depot3d-web.loadbalancer.server.port=80"
 
 volumes:
   depot3d_uploads:
 
 networks:
-  proxy_net:
+  network_public:
     external: true

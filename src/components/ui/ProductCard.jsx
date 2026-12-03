@@ -1,15 +1,15 @@
-import { ArrowUpRight, Palette } from "lucide-react";
-import { resolveColorSwatch } from "../../utils/colors";
 import { formatPrice, getDiscountedPriceCents } from "../../utils/pricing";
+import { resolveMediaUrl } from "../../utils/media";
+import { Plus } from "lucide-react";
 
-export default function ProductCard({ producto, onSelect }) {
+export default function ProductCard({
+  producto,
+  isTopSeller,
+  onSelect,
+  onQuickAdd,
+}) {
   const discount = Number(producto.descuento) || 0;
   const discountedPrice = getDiscountedPriceCents(producto.precio, discount);
-  const coloresDisponibles = (producto.colores || []).filter(
-    (color) =>
-      Number.isSafeInteger(producto.inventario?.[color]) &&
-      producto.inventario[color] > 0
-  );
 
   function handleOpenDetails(event) {
     if (event) event.stopPropagation();
@@ -19,89 +19,95 @@ export default function ProductCard({ producto, onSelect }) {
   return (
     <div
       onClick={handleOpenDetails}
-      className="group h-full bg-white border border-zinc-200 hover:border-blue-500/60 rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 hover:shadow-xl hover:shadow-zinc-300/50"
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          handleOpenDetails(event);
+        }
+      }}
+      aria-label={`Ver detalles de ${producto.nombre}`}
+      className="group h-full bg-white border border-zinc-200 hover:border-blue-500/60 rounded-xl sm:rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 flex flex-col hover:-translate-y-1 hover:shadow-lg hover:shadow-zinc-300/50"
     >
-      <div>
-        <div className="relative h-64 overflow-hidden bg-zinc-100">
+      <div className="flex flex-1 flex-col">
+        <div className="relative h-36 overflow-hidden bg-zinc-100 sm:h-44">
           <img
-            src={producto.imagen}
+            src={resolveMediaUrl(producto.imagen)}
             alt={producto.nombre}
             loading="lazy"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
-          <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-md border border-blue-500/30 text-xs font-medium px-3 py-1 rounded-full text-blue-500">
-            {producto.material}
-          </span>
-        </div>
-
-        <div className="p-5">
-          <span className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
-            {producto.categoria}
-          </span>
-          <h3 className="text-lg font-bold text-zinc-800 mt-1 group-hover:text-blue-600 transition-colors line-clamp-1">
-            {producto.nombre}
-          </h3>
-          <p className="text-zinc-500 text-sm mt-1.5 line-clamp-2">
-            {producto.descripcion}
-          </p>
-
-          <div className="mt-3 min-h-7">
-            {coloresDisponibles.length === 0 ? (
-              <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-500">
-                Agotado
-              </span>
-            ) : (
-              <div
-                role="img"
-                aria-label={`Colores disponibles: ${coloresDisponibles.join(", ")}`}
-                className="flex flex-wrap items-center gap-2"
-              >
-                {coloresDisponibles.map((color) => (
-                  <span
-                    key={color}
-                    title={color}
-                    aria-hidden="true"
-                    className="h-5 w-5 rounded-full border border-black/15 shadow-sm"
-                    style={{ background: resolveColorSwatch(color) }}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="px-5 pb-5 pt-3 border-t border-zinc-200 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col">
-          {discount > 0 && (
-            <span className="text-xs text-zinc-500 line-through">
-              {producto.precio}
+          {producto.etiqueta && (
+            <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-full border border-blue-100 bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-blue-700 shadow-sm sm:left-3 sm:top-3 sm:text-xs">
+              {producto.etiqueta}
             </span>
           )}
-          <span className="text-lg font-extrabold text-zinc-800">
-            {discount > 0 && discountedPrice !== null
-              ? formatPrice(discountedPrice)
-              : producto.precio}
-            {discount > 0 && (
-              <span className="ml-2 text-xs font-bold text-emerald-600">
-                -{discount}%
-              </span>
-            )}
-          </span>
+          {isTopSeller && (
+            <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-bold text-amber-950 shadow-sm sm:right-3 sm:top-3 sm:text-xs">
+              Top de venta
+            </span>
+          )}
         </div>
-        <div className="flex items-center justify-between gap-3 sm:justify-end">
-          <button
-            type="button"
-            onClick={handleOpenDetails}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-500 active:scale-95 cursor-pointer"
-            aria-label={`Elegir color de ${producto.nombre}`}
-          >
-            <Palette className="h-4 w-4 transition-transform group-hover:rotate-[-8deg]" />
-            Elegir color
-          </button>
-          <span className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 group-hover:translate-x-0.5 transition-transform">
-            Ver detalles <ArrowUpRight className="w-4 h-4" />
+
+        <div className="flex flex-1 flex-col p-3 sm:p-4">
+          <span className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider sm:text-xs">
+            {producto.categoria}
           </span>
+          <h3 className="mt-1 line-clamp-2 text-sm font-bold text-zinc-800 transition-colors group-hover:text-blue-600 sm:text-base">
+            {producto.nombre}
+          </h3>
+        </div>
+        <div className="mt-auto border-t border-zinc-100 bg-gradient-to-br from-white to-zinc-50 px-3 py-3 sm:px-4">
+          <div className="grid grid-cols-[minmax(0,1fr)_2rem_3.5rem] items-center gap-1.5 sm:grid-cols-[minmax(0,1fr)_2.5rem_4.5rem] sm:gap-2">
+            <div className="min-w-0">
+              {discount > 0 && discountedPrice !== null ? (
+                <>
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+                    Precio especial
+                  </p>
+                  <p className="truncate text-base font-extrabold text-blue-700 sm:text-lg">
+                    {formatPrice(discountedPrice)}
+                  </p>
+                  <p className="truncate text-[10px] text-zinc-400 line-through sm:text-xs">
+                    {producto.precio}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+                    Precio
+                  </p>
+                  <p className="truncate text-base font-extrabold text-zinc-900 sm:text-lg">
+                    {producto.precio}
+                  </p>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onQuickAdd(producto);
+              }}
+              onKeyDown={(event) => event.stopPropagation()}
+              aria-label={`Agregar ${producto.nombre} al carrito`}
+              title="Agregar al carrito"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-white shadow-md shadow-blue-600/25 transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:h-9 sm:w-9"
+            >
+              <Plus className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <div className="min-w-0">
+              {discount > 0 && discountedPrice !== null && (
+                <span className="block w-full min-w-0 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 px-1 py-2 text-center text-[10px] font-extrabold text-white shadow-md shadow-red-200 sm:px-2 sm:text-sm">
+                  -{discount}%
+                  <span className="block whitespace-nowrap text-[8px] font-bold uppercase sm:text-[10px]">
+                    descuento
+                  </span>
+                </span>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
